@@ -1,7 +1,7 @@
 """This module contains functions that are used for spelling word."""
 
 from typing import Any, Dict
-from khanaa.thai_script import CONSONANTS, DIACRITICS
+from khanaa.thai_script import CONSONANTS, DIACRITICS, TONE_MARKERS
 
 def combine(word: Dict[str, Any], pref: Dict[str, Any]) -> str:
     """Main function for combining word data and spelling word.
@@ -13,8 +13,53 @@ def combine(word: Dict[str, Any], pref: Dict[str, Any]) -> str:
     Returns:
         Spelled form of the word.
     """
+    # Extract word components
+    onset = word['onset']
+    vowel_form = word['vowel_form']
+    silent_before = word['silent_before']
+    coda = word['coda']
+    silent_after = word['silent_after']
+    tone_mark = word['tone_mark']
 
-    raise NotImplementedError("combine function not implemented")
+    # Extract relevant flags from word data
+    use_pair_onset = word['use_pair_onset']
+    use_leading_h = word['use_leading_h']
+    is_vowel_vague = word['is_vowel_vague']
+    is_low_single_vague = word['is_low_single_vague']
+    is_h_vague = word['is_h_vague']
+    onset_index = word['onset_index']
+    onset_main = word['onset_main']
+
+    # Convert onset if needed (pair onset or add ห นำ)
+    onset_converted = convert_onset(onset_main, use_pair_onset, use_leading_h)
+
+    # Find where to place vowel relative to onset
+    index_after_vowel = find_index_after_vowel(
+        onset, is_vowel_vague, is_low_single_vague, is_h_vague, use_leading_h
+    )
+
+    # Combine onset with vowel
+    combined = join_onset_vowel(
+        index_after_vowel, use_leading_h, pref['onset_style'],
+        pref['onset_style_apply'], vowel_form, onset, onset_index, onset_converted
+    )
+
+    # Add tone mark if present
+    if tone_mark:
+        combined = combined.replace('+', tone_mark)
+    else:
+        combined = combined.replace('+', '')
+
+    # Combine coda section (silent_before + coda + silent_after)
+    combined_coda = combine_coda(silent_before, coda, silent_after, pref)
+
+    # Join everything together
+    result = combined + combined_coda
+
+    # Delete mai taikhuu if there's a tone marker
+    result = delete_taikhuu(result, tone_mark)
+
+    return result
 def find_index_after_vowel(onset: str, is_vowel_vague: bool,
         is_low_single_vague: bool, is_h_vague: bool,
         use_leading_h: bool) -> int:

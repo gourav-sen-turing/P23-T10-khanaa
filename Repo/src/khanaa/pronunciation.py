@@ -31,8 +31,93 @@ class ThaiToIPA:
         self.pref = pref
 
     def convert(self) -> str:
-        raise NotImplementedError("IPA conversion not implemented")
-    
+        """Convert Thai syllable to IPA pronunciation."""
+        ipa_parts = []
+
+        # Check if we should split the onset into syllables
+        # This happens with leading consonants or when split options are enabled
+        should_split_syllable = False
+
+        if len(self.onset) > 1:
+            # Check for leading consonant pattern
+            if CONSONANTS[self.onset[-1]]['class'] == 'low_single':
+                # This is a potential leading consonant case
+                should_split_syllable = True
+            # Check for explicit split options
+            elif self.onset[-2:] in CLUSTERS and self.pref['split_true_cluster']:
+                should_split_syllable = True
+            elif self.onset[-2:] in FALSE_CLUSTERS and self.pref['split_false_cluster']:
+                should_split_syllable = True
+
+        # Process onset consonants
+        if should_split_syllable and len(self.onset) > 1:
+            # Split syllable case: pronounce first consonant(s) separately
+            # e.g., สล -> s aʔ . l
+            if len(self.onset) == 2:
+                first_part = self.onset[0]
+                rest_onset = self.onset[1]
+            else:
+                # For 3+ consonants, split before the last consonant
+                first_part = self.onset[:-1]
+                rest_onset = self.onset[-1]
+
+            # Add first consonant(s) sound
+            if isinstance(first_part, str):
+                ipa_parts.append(CONSONANTS[first_part]['sound_onset'])
+            else:
+                for c in first_part:
+                    ipa_parts.append(CONSONANTS[c]['sound_onset'])
+
+            # Add implicit vowel 'aʔ' and tone for first syllable
+            ipa_parts.append('aʔ')
+            # First syllable with leading consonant typically has tone 1 (low tone)
+            ipa_parts.append(TONE_IPA[1])
+
+            # Add syllable break
+            ipa_parts.append('.')
+
+            # Process rest of onset
+            if isinstance(rest_onset, str):
+                ipa_parts.append(CONSONANTS[rest_onset]['sound_onset'])
+            else:
+                for c in rest_onset:
+                    ipa_parts.append(CONSONANTS[c]['sound_onset'])
+        else:
+            # Regular onset processing
+            if self.is_true_cluster and len(self.onset) >= 2:
+                # True cluster: pronounce all consonants
+                for c in self.onset:
+                    ipa_parts.append(CONSONANTS[c]['sound_onset'])
+            elif self.is_false_cluster and len(self.onset) >= 2:
+                # False cluster: only pronounce the last consonant
+                ipa_parts.append(CONSONANTS[self.onset[-1]]['sound_onset'])
+            else:
+                # Single consonant or non-cluster
+                for c in self.onset:
+                    ipa_parts.append(CONSONANTS[c]['sound_onset'])
+
+        # Add vowel sound
+        vowel_sound = VOWELS[self.vowel]['sound_vowel']
+        # Add length marker for long vowels
+        if VOWELS[self.vowel]['length'] == 'long':
+            vowel_sound += 'ː'
+        ipa_parts.append(vowel_sound)
+
+        # Add coda sound if present
+        if self.coda:
+            ipa_parts.append(CONSONANTS[self.coda]['sound_coda'])
+
+        # Add inherent coda from vowel if present (like ย in ไอ)
+        vowel_coda = VOWELS[self.vowel]['sound_coda']
+        if vowel_coda:
+            ipa_parts.append(vowel_coda)
+
+        # Add tone
+        ipa_parts.append(TONE_IPA[self.tone])
+
+        # Join with spaces
+        return ' '.join(ipa_parts)
+
     @property
     def is_true_cluster(self) -> bool:
         true_cluster = False
@@ -41,7 +126,18 @@ class ThaiToIPA:
                 and self.onset[-2:] in CLUSTERS):
             true_cluster = True
         return true_cluster
-    
+
+    @property
+    def is_leading_con(self) -> bool:
+        """Check if this is a leading consonant case (อักษรนำ).
+
+        Leading consonant is when we have 2+ consonants where the
+        latter is a single low consonant, and split_leading_con is False.
+        """
+        return (not self.pref['split_leading_con']
+                and len(self.onset) > 1
+                and CONSONANTS[self.onset[-1]]['class'] == 'low_single')
+
     @property
     def is_false_cluster(self) -> bool:
         false_cluster = False
