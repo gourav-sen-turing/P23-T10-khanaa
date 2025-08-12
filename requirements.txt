@@ -1,0 +1,10 @@
+# Core dependencies (will be updated based on pyproject.toml)
+
+# Development dependencies
+pytest
+setuptools
+wheel
+build
+
+# Test dependencies
+pytest
