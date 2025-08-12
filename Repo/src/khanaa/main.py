@@ -241,7 +241,7 @@ class Kham:
             สล+โอ+ว์+-1=สโลว์=saʔ˨˩.loː˩˩˦. But we can change this in
             split_leading_con so that สล+โอ+ว์+-1=สโลว์=saʔ˨˩.loː˧.
         """
-        raise NotImplementedError("IPA conversion not implemented")
+        return self._spell.reading
 
     def is_donee_end(self) -> bool:
         """Return True if onset after this word can be seen as its coda.

@@ -31,8 +31,86 @@ class ThaiToIPA:
         self.pref = pref
 
     def convert(self) -> str:
-        raise NotImplementedError("IPA conversion not implemented")
-    
+        """Convert Thai syllable to IPA pronunciation.
+
+        Returns IPA string with spaces between onset, vowel, coda, and tone.
+        """
+        ipa_parts = []
+
+        # Handle onset
+        if self.onset:
+            # Check if we should split the onset
+            should_split = False
+
+            if len(self.onset) == 2:
+                # Check for leading consonant case
+                # Leading consonants are pronounced separately when:
+                # - It's not a true or false cluster
+                # - split_leading_con is False (default behavior)
+                if (self.onset not in CLUSTERS
+                        and self.onset not in FALSE_CLUSTERS):
+                    # This is a leading consonant case
+                    # Leading consonants are always pronounced separately in IPA
+                    should_split = True
+                # Check for true cluster case
+                elif (self.pref['split_true_cluster'] == True
+                        and self.onset in CLUSTERS):
+                    should_split = True
+                # Check for false cluster case
+                elif (self.pref['split_false_cluster'] == True
+                        and self.onset in FALSE_CLUSTERS):
+                    should_split = True
+
+            if should_split and len(self.onset) > 1:
+                # Split into syllables
+                # First part becomes a syllable with 'aʔ' and low tone
+                first_onset = self.onset[0]
+                if first_onset in CONSONANTS:
+                    ipa_parts.append(CONSONANTS[first_onset]['sound_onset'])
+                    ipa_parts.append('aʔ')
+                    ipa_parts.append(TONE_IPA[1])  # Low tone
+                    ipa_parts.append('.')
+
+                # Second part
+                second_onset = self.onset[-1]
+                if second_onset in CONSONANTS:
+                    ipa_parts.append(CONSONANTS[second_onset]['sound_onset'])
+            else:
+                # Regular onset handling - no splitting
+                onset_sounds = []
+                for cons in self.onset:
+                    if cons in CONSONANTS:
+                        onset_sounds.append(CONSONANTS[cons]['sound_onset'])
+                if onset_sounds:
+                    ipa_parts.append(''.join(onset_sounds))
+
+        # Handle vowel
+        if self.vowel and self.vowel in VOWELS:
+            vowel_info = VOWELS[self.vowel]
+            vowel_sound = vowel_info['sound_vowel']
+
+            # Adjust vowel length
+            if vowel_info['length'] == 'long' and ':' not in vowel_sound:
+                vowel_sound += 'ː'
+
+            ipa_parts.append(vowel_sound)
+
+            # Add vowel coda sound if exists
+            if vowel_info['sound_coda']:
+                ipa_parts.append(vowel_info['sound_coda'])
+
+        # Handle coda
+        if self.coda and self.coda in CONSONANTS:
+            coda_sound = CONSONANTS[self.coda]['sound_coda']
+            if coda_sound:
+                ipa_parts.append(coda_sound)
+
+        # Handle tone
+        if self.tone >= 0 and self.tone <= 4:
+            ipa_parts.append(TONE_IPA[self.tone])
+
+        return ' '.join(ipa_parts)
+
     @property
     def is_true_cluster(self) -> bool:
         true_cluster = False
@@ -41,7 +119,7 @@ class ThaiToIPA:
                 and self.onset[-2:] in CLUSTERS):
             true_cluster = True
         return true_cluster
-    
+
     @property
     def is_false_cluster(self) -> bool:
         false_cluster = False
@@ -50,6 +128,18 @@ class ThaiToIPA:
                 and self.onset[-2:] in FALSE_CLUSTERS):
             false_cluster = True
         return false_cluster
+
+    @property
+    def is_leading_con(self) -> bool:
+        """Check if this is a leading consonant case."""
+        leading_con = False
+        if (self.pref['split_leading_con'] == False
+                and len(self.onset) == 2
+                and self.onset not in CLUSTERS
+                and self.onset not in FALSE_CLUSTERS
+                and CONSONANTS[self.onset[-1]]['class'] != 'low_single'):
+            leading_con = True
+        return leading_con
 
     @property
     def onset_ipa(self) -> str:

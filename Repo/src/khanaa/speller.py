@@ -13,8 +13,50 @@ def combine(word: Dict[str, Any], pref: Dict[str, Any]) -> str:
     Returns:
         Spelled form of the word.
     """
+    # Get the main onset after conversion
+    onset_main_converted = convert_onset(
+        word['onset_main'],
+        word['use_pair_onset'],
+        word['use_leading_h']
+    )
 
-    raise NotImplementedError("combine function not implemented")
+    # Find where to place the vowel
+    index_after_vowel = find_index_after_vowel(
+        word['onset'],
+        word['is_vowel_vague'],
+        word['is_low_single_vague'],
+        word['is_h_vague'],
+        word['use_leading_h']
+    )
+
+    # Combine onset and vowel
+    onset_vowel = join_onset_vowel(
+        index_after_vowel,
+        word['use_leading_h'],
+        pref['onset_style'],
+        pref['onset_style_apply'],
+        word['vowel_form'],
+        word['onset'],
+        word['onset_index'],
+        onset_main_converted
+    )
+
+    # Combine coda parts
+    coda_part = combine_coda(
+        word['silent_before'],
+        word['coda'],
+        word['silent_after'],
+        pref
+    )
+
+    # Replace tone marker placeholder with actual tone mark
+    combined = onset_vowel.replace('+', word['tone_mark'])
+    combined = ''.join([combined, coda_part])
+
+    # Delete mai taikhuu if there's a tone mark
+    combined = delete_taikhuu(combined, word['tone_mark'])
+
+    return combined
 def find_index_after_vowel(onset: str, is_vowel_vague: bool,
         is_low_single_vague: bool, is_h_vague: bool,
         use_leading_h: bool) -> int:
