@@ -13,22 +13,8 @@ def combine(word: Dict[str, Any], pref: Dict[str, Any]) -> str:
     Returns:
         Spelled form of the word.
     """
-    index_after_vowel: int = find_index_after_vowel(word._onset,
-        word._is_vowel_vague, word._is_low_single_vague,
-        word._is_h_vague, word._use_leading_h)
-    onset_convert: str = convert_onset(word._onset_main,
-        word._use_pair_onset, word._use_leading_h)
-    combined_onset_vowel: str = join_onset_vowel(index_after_vowel,
-        word._use_leading_h, pref['onset_style'], pref['onset_style_apply'],
-        word._vowel_form, word._onset, word._onset_index,
-        onset_convert)
-    combined_coda: str = combine_coda(word._silent_before,
-        word._coda, word._silent_after, pref)
-    combined: str = ''.join([combined_onset_vowel, combined_coda])
-    combined = delete_taikhuu(combined, word._tone_mark)
 
-    return combined.replace('+', word._tone_mark)
-
+    raise NotImplementedError("combine function not implemented")
 def find_index_after_vowel(onset: str, is_vowel_vague: bool,
         is_low_single_vague: bool, is_h_vague: bool,
         use_leading_h: bool) -> int:

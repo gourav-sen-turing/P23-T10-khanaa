@@ -31,10 +31,7 @@ class ThaiToIPA:
         self.pref = pref
 
     def convert(self) -> str:
-        """Return basic IPA pronunciation from data provided."""
-        joined_vowel = ''.join([self.vowel_ipa, self.length_ipa])
-        return ' '.join(filter(None, [self.onset_ipa, joined_vowel,
-            self.vowel_coda_ipa, self.coda_ipa, self.tone_ipa]))
+        raise NotImplementedError("IPA conversion not implemented")
     
     @property
     def is_true_cluster(self) -> bool:

@@ -15,20 +15,11 @@ class Combination(Word):
     
     @property
     def form(self) -> str:
-        """Return spelled form of the word."""
-        return combine(self, self.pref)
-    
+        raise NotImplementedError("form generation not implemented")
+
     @property
     def all_tone(self) -> List[str]:
-        all_tone = []
-        for n in range(5):
-            spell = Combination(self._onset, self._vowel, self._silent_before,
-                self._coda, self._silent_after, n, **self.pref)
-            if not spell._is_possible_tone:
-                all_tone.append('')
-                continue
-            all_tone.append(spell.form)
-        return all_tone
+        raise NotImplementedError("all_tone not implemented")
 
     @property
     def reading(self) -> str:
